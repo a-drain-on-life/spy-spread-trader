@@ -79,7 +79,7 @@ These are the design decisions and implementation details that reflect how the s
 ## System Architecture
 
 ```
-OptionML/
+spy-spread-trader/
 ├── config.yaml                 # All parameters — single source of truth
 ├── requirements.txt
 │
