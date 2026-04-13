@@ -1,0 +1,84 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+backtest_*.log
+
+# Data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.csv
+
+# Cache
+*.cache
+__pycache__/
+.pytest_cache/
+
+# Artifacts
+artifacts/
+
+# Sensitive
+.env
+*.key
+*.pem
+config_local.yaml
+
+# Claude Code
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Model files (large)
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+
+# Temporary
+tmp/
+temp/
+*.tmp

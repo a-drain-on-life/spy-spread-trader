@@ -1,0 +1,310 @@
+# Alpaca Options Trading System Configuration
+# All parameters are specified here - no magic numbers in code
+
+# Trading Mode
+trading:
+  mode: "paper"  # "paper" or "live"
+  initial_capital: 30000.0
+  monthly_target: 2500.0  # Target monthly return in dollars
+
+# Alpaca API Credentials
+alpaca:
+  api_key: ""  # Set via environment variable ALPACA_API_KEY
+  api_secret: ""  # Set via environment variable ALPACA_API_SECRET
+  base_url_paper: "https://paper-api.alpaca.markets"
+  base_url_live: "https://api.alpaca.markets"
+  data_url: "https://data.alpaca.markets"
+
+# Strategy Configuration
+strategy:
+  primary_structure: "put_credit_spread"
+  secondary_structure: "iron_condor"
+
+  # Universe
+  primary_underlying: "SPY"
+  secondary_underlyings: []  # ["QQQ", "IWM"] - disabled by default
+
+  # Entry Schedule
+  entry_days: ["Monday", "Thursday"]
+  entry_time: "10:00"  # ET
+
+  # Option Selection
+  dte_range: [30, 45]  # Days to expiration range
+
+  # Put Credit Spread Parameters
+  put_spread:
+    short_delta_target: 0.20
+    short_delta_range: [0.18, 0.22]
+    width_spy: 5.0  # Strike width in dollars
+    width_qqq: 10.0
+    width_iwm: 5.0
+    min_credit_multiplier: 0.15  # Min credit = 0.15 * width ($0.75 for $5 width)
+
+  # Iron Condor Parameters (only when regime allows)
+  iron_condor:
+    enabled: true
+    put_short_delta: 0.20
+    call_short_delta: 0.15
+    put_width: 5.0
+    call_width: 5.0
+    min_total_credit: 1.80
+    call_delta_breach: 0.30
+    put_delta_breach: 0.35
+
+  # Condor Entry Conditions
+  condor_conditions:
+    max_realized_vol: 0.18  # 18% annualized
+    require_neutral_trend: true  # Price between 20d and 80d SMA
+
+  # Exit Rules
+  exits:
+    profit_target_pct: 0.60  # Take profit at 60% of credit
+    stop_loss_multiplier: 2.00  # Stop at -200% of credit (tightened from 1.80 to reduce catastrophic losses)
+    early_exit_multiplier: 1.50  # Early warning exit at -150% of credit
+    time_exit_dte: 21  # Close at 21 DTE
+    delta_breach_put: 0.35  # Close if short put delta > 0.35
+    delta_breach_call: 0.30  # Close if short call delta > 0.30
+
+  # Position Monitoring
+  monitoring:
+    check_interval_seconds: 60  # Check exits every 60s during market hours
+    eod_check_time: "15:45"  # Final check time ET
+
+# Risk Management
+risk:
+  # Position Sizing
+  base_risk_per_trade_pct: 0.025  # 2.5% of equity per trade (increased from 1.25% with tighter stops)
+
+  # Portfolio Risk Caps
+  max_total_open_risk_pct: 0.25  # 25% of equity (allows ~20 concurrent 1.25% positions)
+  max_risk_per_underlying_pct: 0.15  # 15% of equity per underlying
+  max_concurrent_positions: 20  # Increased from 8
+
+  # Kill Switch Thresholds
+  kill_switch:
+    max_drawdown_pct: 0.12  # 12% DD triggers pause
+    pause_days_on_drawdown: 20
+    max_daily_loss_pct: 0.04  # 4% daily loss triggers pause
+    pause_days_on_daily_loss: 5
+    max_api_errors: 10
+    api_error_window_minutes: 10
+
+# ML Risk Regime Model
+ml:
+  enabled: true
+  model_path: "./artifacts/ml/latest/model.pkl"
+  calibrator_path: "./artifacts/ml/latest/calibrator.pkl"
+  features_path: "./artifacts/ml/latest/features.json"
+
+  # Risk Scalar Thresholds
+  risk_thresholds:
+    high_risk_prob: 0.65  # prob >= 0.65 => RISK_MULT = 0.0
+    medium_risk_prob: 0.45  # 0.45 <= prob < 0.65 => RISK_MULT = 0.5
+    # prob < 0.45 => RISK_MULT = 1.0
+
+  risk_multipliers:
+    high_risk: 0.0
+    medium_risk: 0.5
+    low_risk: 1.0
+
+  # Training Configuration
+  training:
+    lookback_years: 5  # Use 5 years of data for training
+    initial_train_years: 3
+    validation_months: 6
+    roll_forward_months: 6
+
+  # Feature Configuration
+  features:
+    # Returns lookbacks
+    return_periods: [1, 2, 5, 10]
+
+    # Realized volatility periods (days)
+    realized_vol_periods: [10, 20, 60]
+
+    # ATR period
+    atr_period: 14
+
+    # Trend SMAs
+    trend_smas: [20, 80]
+
+    # Momentum regression windows
+    momentum_windows: [20, 60]
+
+    # Intraday volatility lookbacks
+    intraday_vol_periods: [10, 20]
+
+    # Vol of vol window
+    vol_of_vol_window: 60
+
+    # Drawdown windows
+    drawdown_periods: [20, 60]
+
+  # Target Label Configuration
+  target:
+    horizon_days: 5  # Predict risk over next 5 days
+    drawdown_threshold: -0.025  # -2.5% max DD triggers Y=1
+    vol_percentile: 60  # Vol above 60th percentile triggers Y=1
+    vol_lookback_days: 252  # 1 year for vol distribution
+
+# Backtest Configuration
+backtest:
+  start_date: "2019-01-01"
+  end_date: "2024-12-31"
+
+  # Chain Data Mode
+  chain_mode: "cache"  # "cache" or "synthetic"
+  chain_cache_path: "./data/option_chains/"
+
+  # Fill Simulation
+  fill_model:
+    credit_slippage_pct: 0.10  # Fill 10% worse than mid for credit spreads
+    min_tick_slippage: 1  # At least 1 tick worse than mid
+    max_bid_ask_spread_pct: 0.20  # Skip if (ask-bid)/mid > 20%
+    fill_probability: 1.0  # 100% fill if within spread (conservative all-or-nothing)
+
+  # Transaction Costs
+  costs:
+    commission_per_contract: 0.50  # $0.50 per contract
+    regulatory_fee_per_contract: 0.05  # $0.05 per contract (OCC + exchange)
+    base_order_fee: 0.0  # No base fee for Alpaca
+
+  # Assignment Model
+  assignment:
+    enable_assignment_risk: true
+    assignment_dte_threshold: 3  # Consider assignment if DTE <= 3
+    assignment_itm_threshold: 0.01  # ITM by at least $0.01
+    assignment_extrinsic_threshold: 0.05  # Extrinsic < $0.05 triggers assignment
+    assignment_stock_slippage_pct: 0.001  # 0.1% slippage on forced stock liquidation
+
+  # Margin Model
+  margin:
+    mode: "cash_only"  # No leverage beyond cash
+    # For defined-risk spreads: margin = max_loss * qty
+
+# Live Trading Configuration
+live:
+  # Scheduling
+  schedule:
+    premarket_prep_time: "09:25"  # ET
+    ml_inference_time: "09:40"  # ET
+    entry_check_time: "10:00"  # ET (on entry days)
+    position_check_interval: 60  # seconds
+    eod_check_time: "15:55"  # ET
+
+  # Order Execution
+  orders:
+    limit_order_timeout: 120  # seconds before cancel and re-price
+    max_reprice_attempts: 3
+    reprice_tick_improvement: 2  # Move limit by 2 ticks closer
+    retry_backoff_base: 1.0  # Exponential backoff base in seconds
+    max_retry_attempts: 3
+
+  # Safety
+  safety:
+    enable_kill_switch: true
+    require_manual_resume: true  # Manual reset required after kill switch
+    max_position_staleness_minutes: 10  # Alert if position data > 10min old
+
+# Synthetic Pricing (fallback mode)
+synthetic:
+  # Black-Scholes parameters
+  risk_free_rate: 0.05  # 5% risk-free rate
+  dividend_yield_spy: 0.015  # 1.5%
+  dividend_yield_qqq: 0.005  # 0.5%
+  dividend_yield_iwm: 0.015  # 1.5%
+
+  # IV Surface Model
+  iv_model:
+    base_method: "realized_vol_proxy"  # Use realized vol as base IV
+    base_vol_window: 30  # 30-day realized vol
+    base_vol_multiplier: 1.1  # IV ~10% higher than realized
+
+    # IV Skew (put skew for ETFs)
+    skew_enabled: true
+    skew_rate: 0.02  # +2% IV per 10% OTM for puts
+
+    # Term structure
+    term_structure_enabled: true
+    term_structure_slope: 0.01  # IV increases 1% per 30 DTE
+
+# Data Configuration
+data:
+  # Historical data
+  bars_lookback_days: 1800  # ~5 years of daily data
+  intraday_bars_lookback_days: 60  # For live trading only (training auto-adjusts)
+  intraday_timeframe: "15Min"
+
+  # Note: For ML training, intraday data is automatically fetched for the full
+  # training period. The intraday_bars_lookback_days setting only applies to live trading.
+  # Alpaca provides historical intraday data back to 2016 for equities.
+
+  # Caching
+  cache_enabled: true
+  cache_dir: "./data/cache/"
+  cache_ttl_hours: 24
+
+  # Option chain snapshots
+  chain_snapshot_time: "09:35"  # ET - fetch chains after open
+  chain_snapshot_expirations: 4  # Fetch 4 nearest expirations
+
+# Database Configuration
+database:
+  path: "./data/trading.db"
+  echo: false  # Set true for SQL debugging
+  pool_size: 5
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  format: "json"  # "json" or "text"
+  log_dir: "./logs/"
+  max_file_size_mb: 100
+  backup_count: 10
+
+  # Component-specific levels
+  components:
+    alpaca_client: "INFO"
+    backtest: "DEBUG"
+    ml: "INFO"
+    strategy: "INFO"
+    execution: "INFO"
+
+# Monitoring Configuration
+monitoring:
+  # Dashboard
+  dashboard:
+    enabled: true
+    host: "127.0.0.1"
+    port: 5000
+    debug: false
+
+  # Alerts
+  alerts:
+    enabled: true
+    channels: ["console", "file"]  # ["console", "file", "email", "discord"]
+
+    # Alert thresholds
+    thresholds:
+      position_loss_pct: 0.50  # Alert if position down 50%
+      daily_loss_pct: 0.03  # Alert if daily loss > 3%
+      consecutive_losses: 3  # Alert after 3 consecutive losing trades
+
+  # Metrics
+  metrics:
+    save_daily_snapshot: true
+    snapshot_time: "16:05"  # ET - after market close
+    snapshot_dir: "./artifacts/live_snapshots/"
+
+# Artifacts Configuration
+artifacts:
+  base_dir: "./artifacts/"
+  backtest_dir: "./artifacts/backtests/"
+  ml_dir: "./artifacts/ml/"
+  reports_dir: "./artifacts/reports/"
+
+# Timezone
+timezone: "America/New_York"
+
+# Random seed for reproducibility
+random_seed: 42

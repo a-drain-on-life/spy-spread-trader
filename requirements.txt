@@ -1,0 +1,45 @@
+# Core dependencies
+python>=3.11
+
+# Data and computation
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Machine Learning
+lightgbm>=4.0.0
+xgboost>=2.0.0
+scikit-learn>=1.3.0
+
+# API and networking
+alpaca-py>=0.24.0
+requests>=2.31.0
+websocket-client>=1.6.0
+
+# Configuration and validation
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.0
+
+# Database
+sqlalchemy>=2.0.0
+
+# Scheduling and timing
+pytz>=2023.3
+pandas-market-calendars>=4.3.0
+schedule>=1.2.0
+
+# Web dashboard
+Flask>=3.0.0
+Flask-CORS>=4.0.0
+
+# Data serialization
+pyarrow>=14.0.0
+
+# Logging and monitoring
+python-json-logger>=2.0.7
+
+# Utilities
+python-dateutil>=2.8.2
+tqdm>=4.66.0
